@@ -1,0 +1,196 @@
+# Frontend Configuration for Engineering Web App
+
+# This file defines the structure and components of the user interface
+# in a framework-agnostic way.
+
+accordion_tabs:
+  - id: static_model
+    title: "Static model and loads"
+    sections:
+      - id: model_definition
+        title: "Static model"
+        fields:
+          - id: span
+            label: "Span L"
+            type: NumberField
+            default: 5.0
+            suffix: "m"
+          - id: left_support
+            label: "Left support"
+            type: OptionField
+            options: ["Fixed", "Hinged", "Roll"]
+            default: "Hinged"
+          - id: right_support
+            label: "Right support"
+            type: OptionField
+            options: ["Fixed", "Hinged", "Roll"]
+            default: "Roll"
+      - id: load_cases
+        title: "Load cases"
+        fields:
+          - id: load_cases_array
+            type: DynamicArray
+            default:
+              - { name: "G", category: "Permanent loads", psi_0: 1, psi_1: 1, psi_2: 1 }
+              - { name: "Q1", category: "Imposed loads category A Residential areas", psi_0: 0.7, psi_1: 0.5, psi_2: 0.3 }
+            schema:
+              - { id: "name", label: "Name", type: "TextField" }
+              - { id: "category", label: "Category", type: "OptionField", options_source: "get_EN1990_load_cases_options" }
+              - { id: "psi_0", label: "ψ0", type: "NumberField" }
+              - { id: "psi_1", label: "ψ1", type: "NumberField" }
+              - { id: "psi_2", label: "ψ2", type: "NumberField" }
+          - id: autofill_psi
+            label: "auto-fill ψ values"
+            type: Button
+            action: "set_psi_params"
+      - id: surfacic_loads
+        title: "Surfacic loads"
+        fields:
+          - id: surface_loads_width
+            label: "Width of application"
+            type: NumberField
+            default: 5.0
+            suffix: "m"
+          - id: surface_loads
+            type: DynamicArray
+            default:
+              - { load_case: "G", load: -5.0 }
+              - { load_case: "Q1", load: -3.0 }
+            schema:
+              - { id: "load_case", label: "Load case", type: "OptionField", options_source: "get_load_case_options" }
+              - { id: "load", label: "Load", type: "NumberField", suffix: "kN/m²" }
+      - id: point_loads
+        title: "Point loads"
+        fields:
+          - id: point_loads_array
+            type: DynamicArray
+            schema:
+              - { id: "load_case", label: "Load case", type: "OptionField", options_source: "get_load_case_options" }
+              - { id: "x", label: "x", type: "NumberField", suffix: "m" }
+              - { id: "Fx", label: "Fx", type: "NumberField", suffix: "kN" }
+              - { id: "Fy", label: "Fy", type: "NumberField", suffix: "kN" }
+      - id: load_combinations
+        title: "Load combinations"
+        fields:
+          - id: gamma_g
+            label: "γG"
+            type: NumberField
+            default: 1.35
+          - id: gamma_q
+            label: "γQ"
+            type: NumberField
+            default: 1.50
+          - id: loads_combinations_array
+            type: DynamicArray
+            default:
+              - { name: "ULS", G: 1.35, Q1: 1.50 }
+              - { name: "SLS_char", G: 1.00, Q1: 1.00 }
+              - { name: "SLS_frequent", G: 1.00, Q1: 0.5 }
+              - { name: "SLS_qp", G: 1.00, Q1: 0.3 }
+            schema:
+              - { id: "name", label: "Combination", type: "TextField" }
+              - { id: "G", label: "G", type: "NumberField" }
+              - { id: "Q1", label: "Q1", type: "NumberField" }
+          - id: autofill_gamma_psi
+            label: "auto-fill coefficient values"
+            type: Button
+            action: "set_gamma_psi_params"
+  - id: cross_section
+    title: "Cross-section"
+    sections:
+      - id: material_category
+        title: "Material category"
+        fields:
+          - id: material
+            label: "Select"
+            type: OptionField
+            options: ["structural steel", "reinforced concrete", "timber"]
+            default: "structural steel"
+            variant: "radio-inline"
+      - id: steel_section
+        title: "Cross-section"
+        visible_if: { field: "material", value: "structural steel" }
+        fields:
+          - { id: "optimize_steel", label: "Optimize", type: "OptimizationButton", action: "optimize_steel_section" }
+          - { id: "h_sup", label: "height constraint for optimization", type: "NumberField", suffix: "cm", default: null }
+          - { id: "use_h_sup", label: "Apply for optimization", type: "BooleanField", default: false }
+          - { id: "profile_type", label: "Profile family", type: "OptionField", options: ["IPE", "HEA", "HEB"], default: "IPE", variant: "radio-inline" }
+          - { id: "profile_name", label: "Profile", type: "AutocompleteField", options_source: "get_profile_types", default: "IPE300" }
+          - { id: "steel_grade", label: "Steel grade", type: "OptionField", options: ["S235", "S275", "S355"], default: "S355" }
+          - { id: "carbon_emission_factor_steel", label: "Carbon emission factor", type: "OptionField", options: ["0.1", "0.2", "0.3"], default: "0.1", suffix: "TeqC02" }
+          - { id: "incl_weight", label: "Include self-weight", type: "BooleanField", default: true }
+          - { id: "section_weight", label: "Section mass", type: "OutputField", value_source: "get_profile_mass", suffix: "kg/m" }
+      - id: rc_section
+        title: "RC Cross-section"
+        visible_if: { field: "material", value: "reinforced concrete" }
+        fields:
+          - { id: "optimize_concrete", label: "Optimize", type: "OptimizationButton", action: "optimize_concrete_section" }
+          - { id: "b_user", label: "width : b", type: "NumberField", suffix: "cm", default: 30 }
+          - { id: "optimize_b", label: "optimize", type: "BooleanField", default: true }
+          - { id: "h_user", label: "height : h", type: "NumberField", suffix: "cm", default: 50 }
+          - { id: "optimize_h", label: "", type: "BooleanField", default: true }
+          - { id: "concrete_grade", label: "concrete grade :", type: "OptionField", default: "C25_30", options: [ "C12_15", "C16_20", "C20_25", "C25_30", "C30_37", "C35_45", "C40_50", "C45_55", "C50_60", "C55_67", "C60_75", "C70_85", "C80_95", "C90_105" ] }
+          - { id: "steel_grade_rc", label: "reinforcement steel :", type: "OptionField", default: "B500B", options: [ "B500A", "B500B", "B500C" ] }
+          - { id: "phi_infinity", label: "equivalence factor : phi(t0,infinity)", type: "NumberField", default: 2 }
+          - { id: "rebar_input", label: "Rebar configuration defined by :", type: "OptionField", options: [ "steel percentage", "coordinates table" ], default: "steel percentage", variant: "radio-inline" }
+          - { id: "rebar_percentage", label: "steel percentage", type: "NumberField", suffix: "%", default: 1.0, min: 0.13, max: 4.0, visible_if: { field: "rebar_input", value: "steel percentage" } }
+          - { id: "phi_bar", label: "phi", type: "OptionField", suffix: "mm", options: [ "8", "10", "12", "16", "20", "25", "32", "40" ], default: "12", visible_if: { field: "rebar_input", value: "steel percentage" } }
+          - { id: "c_g", label: "c_g", type: "NumberField", suffix: "mm", default: 20, visible_if: { field: "rebar_input", value: "steel percentage" } }
+          - { id: "max_bars_per_layer", label: "maximum number of bars per layer", type: "IntegerField", default: null, visible_if: { field: "rebar_input", value: "steel percentage" } }
+          - { id: "rebar_dicts", type: "DynamicArray", label: "Reinforcement bars Table", visible_if: { field: "rebar_input", value: "coordinates table" }, default: [{"n": 2, "z": 50.0, "phi": "20"}], schema: [ {id: "n", label: "n", type: "NumberField"}, {id: "z", label: "z", type: "NumberField", suffix: "mm"}, {id: "phi", label: "phi", type: "OptionField", suffix: "mm", options: ["8", "10", "12", "16", "20", "25", "32", "40"] } ] }
+          - { id: "c_min", label: "c_min", type: "NumberField", suffix: "mm", default: 25 }
+          - { id: "trans_rebar", label: "transversal rebar", type: "OptionField", suffix: "mm", options: ["8", "10"], default: "8" }
+          - { id: "incl_weight_rc", label: "Include self-weight", type: "BooleanField", default: true }
+          - { id: "section_weight_rc", label: "Section mass", type: "OutputField", value_source: "get_profile_mass", suffix: "kg/m" }
+      - id: timber_section
+        title: "Cross-section"
+        visible_if: { field: "material", value: "timber" }
+        fields:
+          - { id: "b_user_timber", label: "width : b", type: "NumberField", suffix: "cm", default: 30 }
+          - { id: "h_user_timber", label: "height : h", type: "NumberField", suffix: "cm", default: 50 }
+          - { id: "bearing", label: "bearing depth", type: "NumberField", suffix: "cm", default: 5 }
+          - { id: "timber_grade", label: "Timber grade", type: "AutocompleteField", options_source: "get_timber_grades", default: "C24" }
+          - { id: "carbon_emission_factor_timber", label: "Carbon emission factor", type: "OptionField", options: ["0.1", "0.2", "0.3"], default: "0.1", suffix: "TeqC02" }
+          - { id: "incl_weight_timber", label: "Include self-weight", type: "BooleanField", default: true }
+          - { id: "section_weight_timber", label: "Section mass", type: "OutputField", value_source: "get_profile_mass", suffix: "kg/m" }
+          - { id: "k_crit", label: "Lateral buckling factor k_crit", type: "NumberField", default: 1.00 }
+          - { id: "k_def", label: "Deformation factor k_def", type: "NumberField", default: 0.60 }
+          - { id: "k_h", label: "Depth factor k_h", type: "NumberField", default: 1.00 }
+          - { id: "k_mod", label: "Load duration factor k_mod", type: "NumberField", default: 0.70 }
+          - { id: "k_sys", label: "System strength factor k_sys", type: "NumberField", default: 1.10 }
+          - { id: "k_v", label: "Notched beams factor k_v", type: "NumberField", default: 1.00 }
+          - { id: "k_c_90_k", label: "Support bearing factor k_c,90,k", type: "NumberField", default: 3.82 }
+  - id: design_criteria
+    title: "Design criteria"
+    sections:
+      - id: deflection
+        title: ""
+        fields:
+          - id: deflection_criteria
+            label: "Deflection criteria = L /"
+            type: NumberField
+            default: 200
+          - id: max_deflection
+            label: "w_max"
+            type: OutputField
+            value_source: "admissible_deflection"
+            suffix: "mm"
+
+views:
+  - id: "display_model"
+    title: "Static model and loads"
+    type: "PlotlyView"
+    endpoint: "/display_model"
+  - id: "display_section"
+    title: "Cross-section"
+    type: "PlotlyAndDataView"
+    endpoint: "/display_section"
+  - id: "compute_ratios"
+    title: "Design check"
+    type: "PlotlyAndDataView"
+    endpoint: "/compute_ratios"
+  - id: "compute_results"
+    title: "Complete results"
+    type: "PlotlyView"
+    endpoint: "/compute_results"
+
